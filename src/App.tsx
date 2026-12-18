@@ -1,6 +1,9 @@
+import type { ProxySource } from './proxy';
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import {
   Scissors,
+  Sparkles,
+  Captions,
   Undo2,
   Redo2,
   Download,
@@ -94,11 +97,17 @@ import {
   shortFilename,
   trapDialogFocus,
 } from './ui';
+const SmartDialog = lazy(() => import('./SmartDialog'));
 const ExportDialog = lazy(() => import('./ExportDialog'));
 export default function App() {
+  const [proxy, setProxy] = useState<ProxySource>();
+  useEffect(() => () => proxy?.release(), [proxy]);
   const [project, setProject] = useState<Project>(emptyProject),
     projectRef = useRef(project);
   projectRef.current = project;
+  useEffect(() => {
+    setProxy(undefined);
+  }, [project.id]);
   const history = useRef(new History()),
     [draft, setDraft] = useState<Project>(),
     [selected, setSelected] = useState<string[]>([]),
@@ -126,6 +135,7 @@ export default function App() {
     [startupCaps, setStartupCaps] = useState<Capabilities>(),
     [capsError, setCapsError] = useState(''),
     [toast, setToast] = useState(''),
+    [smartOpen, setSmartOpen] = useState(false),
     [exportOpen, setExportOpen] = useState(false),
     [helpOpen, setHelpOpen] = useState(false),
     [projectMenu, setProjectMenu] = useState(false),
@@ -500,6 +510,7 @@ export default function App() {
         e.defaultPrevented ||
         e.isComposing ||
         target?.closest('input,textarea,select,[contenteditable="true"],.small-menu') ||
+        smartOpen ||
         exportOpen ||
         helpOpen ||
         recentOpen ||
@@ -1221,6 +1232,11 @@ export default function App() {
       ),
     }));
   }
+  function openSmart() {
+    setMobilePanel(undefined);
+    seek(timeRef.current);
+    setSmartOpen(true);
+  }
   const missing = project.assets.filter((a) => !files.has(a.id));
   const projectPopup = usePopup(projectMenu, setProjectMenu);
   const selectedMedia = project.assets.filter(
@@ -1427,7 +1443,7 @@ export default function App() {
           ) : (
             <Clock3 size={13} />
           )}
-          <span>{saveStatus}</span>
+          <span title={saveStatus}>{saveStatus}</span>
         </div>
         <div id="preview-settings-slot" />
         <div className="workspace-controls">
@@ -1457,6 +1473,16 @@ export default function App() {
           </details>
         </div>
         <div className="header-actions">
+          {!mobile && (
+            <button
+              className="smart-open"
+              disabled={!!processing || !!importing || !ready}
+              onClick={openSmart}
+            >
+              <Sparkles size={17} />
+              스마트 편집
+            </button>
+          )}
           <IconButton
             label="실행 취소 (Ctrl/Cmd+Z)"
             className="mobile-undo"
@@ -1540,7 +1566,7 @@ export default function App() {
                 ['media', Film, '미디어'],
                 ['text', Type, '텍스트'],
                 ['transitions', Layers, '전환'],
-                ['captions', Type, '자막'],
+                ['captions', Captions, '자막'],
               ].map(([key, Icon, label]) => {
                 const I = Icon as typeof Film;
                 return (
@@ -2034,6 +2060,7 @@ export default function App() {
               </div>
             </>
           }
+          proxy={proxy}
           mediaRevision={mediaRevision}
           mobile={mobile}
           blocked={panelBlocking}
@@ -2095,6 +2122,8 @@ export default function App() {
           close={() => setMobilePanel(undefined)}
         >
           <Inspector
+            time={time}
+            seek={seek}
             project={project}
             selected={selected}
             commit={commit}
@@ -2194,6 +2223,15 @@ export default function App() {
             <Settings2 size={21} />
             <span>화면</span>
           </button>
+          <button
+            className="smart-open"
+            aria-label="스마트 편집"
+            disabled={!!processing || !!importing || !ready}
+            onClick={openSmart}
+          >
+            <Sparkles size={21} />
+            <span>스마트</span>
+          </button>
           <button aria-pressed={mobilePanel === 'tools'} onClick={() => setMobilePanel('tools')}>
             <MoreHorizontal size={21} />
             <span>더보기</span>
@@ -2238,6 +2276,40 @@ export default function App() {
           </IconButton>
         </div>
       ) : null}
+      {smartOpen && (
+        <Suspense
+          fallback={
+            <div role="status" className="toast">
+              편집 도구 준비 중…
+            </div>
+          }
+        >
+          <SmartDialog
+            proxy={proxy}
+            setProxy={setProxy}
+            key={project.id}
+            p={project}
+            time={time}
+            close={() => setSmartOpen(false)}
+            importMedia={() => {
+              setSmartOpen(false);
+              setTab('media');
+              if (mobile) setMobilePanel('library');
+              else setLibraryCollapsed(false);
+              fileInput.current?.click();
+            }}
+            apply={(next, at) => {
+              if (projectRef.current.editRevision !== project.editRevision)
+                throw new Error('프로젝트가 변경되었습니다. 다시 분석하세요.');
+              commit(next);
+              setSelected([]);
+              setTime(Math.max(0, Math.min(at, duration(next))));
+              setSmartOpen(false);
+              notify('스마트 편집을 적용했습니다. 실행 취소로 되돌릴 수 있어요.');
+            }}
+          />
+        </Suspense>
+      )}
       {exportOpen ? (
         <Suspense
           fallback={

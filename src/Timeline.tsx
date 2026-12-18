@@ -788,9 +788,14 @@ export default memo(function Timeline({
         <div className="mobile-timeline-bar" inert={toolsOpen}>
           <button aria-label="분할" disabled={!canSplit} onClick={splitAction}>
             <Scissors size={17} />
+            <span>분할</span>
           </button>
           <button aria-label="삭제" disabled={!canEdit} onClick={() => remove()}>
             <Trash2 size={17} />
+            <span>삭제</span>
+          </button>
+          <button className="quick-ripple" disabled={!canEdit} onClick={() => remove(true)}>
+            리플 삭제
           </button>
           <span>{selected.length ? `${selected.length}개 선택` : '클립을 탭하세요'}</span>
           <select

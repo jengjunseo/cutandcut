@@ -245,7 +245,7 @@ test('mobile mode: opt-in, persistent preference, preview and responsive tool pa
   page,
 }) => {
   await mobileMode(page);
-  await expect(page.locator('.mobile-dock > button')).toHaveCount(5);
+  await expect(page.locator('.mobile-dock > button')).toHaveCount(6);
   await page.reload();
   await expect(page.locator('.app')).toHaveClass(/ui-mobile/);
   await page.locator('.mobile-dock').getByRole('button', { name: '텍스트', exact: true }).tap();

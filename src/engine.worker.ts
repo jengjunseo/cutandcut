@@ -34,6 +34,7 @@ const scope = self as unknown as {
 const pool = new MediaPool();
 let renderer: Renderer | undefined;
 type PreviewRequest = { project: Project; time: number; seq: number; width: number };
+let previewProject: Project | undefined;
 let latest: PreviewRequest | undefined;
 let rendering = false;
 scope.onmessage = (event) => {
@@ -43,7 +44,9 @@ scope.onmessage = (event) => {
     return;
   }
   if (data.type === 'preview') {
-    latest = data;
+    if (data.project) previewProject = data.project;
+    if (!previewProject) return;
+    latest = { ...data, project: previewProject };
     void preview();
     return;
   }
@@ -85,6 +88,64 @@ scope.onmessage = (event) => {
           ...failureEvent(e, 'capabilities'),
         }),
       );
+    return;
+  }
+  if (data.type === 'speech-blocks') {
+    for (const source of data.sources) pool.register(source.id, source.file);
+    const mixer = new AudioMixer(data.project, pool);
+    const first = Math.floor((data.start * 48000) / 1e6),
+      last = Math.ceil((data.end * 48000) / 1e6);
+    let pos = first;
+    // Backpressure: the client requests a new block only after inference completes.
+    let reading = false;
+    async function read() {
+      if (reading) return;
+      reading = true;
+      try {
+        const count = Math.min(last - pos, 48000 * (data.transcribe ? 24 : 4));
+        const block = await mixer.block(pos, count);
+        const pcm = new Float32Array(Math.floor(count / 3));
+        const levels: number[] = [];
+        let power = 0;
+        for (let i = 0; i < pcm.length; i++) {
+          const k = i * 6;
+          let sample = 0;
+          for (let j = 0; j < 6; j++) {
+            sample += block[k + j];
+            power += block[k + j] ** 2;
+          }
+          pcm[i] = sample / 6;
+          if (i % 320 === 319) {
+            levels.push(10 * Math.log10(Math.max(1e-12, power / 1920)));
+            power = 0;
+          }
+        }
+        const start = Math.round((pos * 1e6) / 48000);
+        pos += count;
+        if (pos === last) {
+          await mixer.close();
+          pool.close();
+        }
+        scope.postMessage(
+          {
+            type: 'block',
+            start,
+            levels,
+            pcm,
+            done: pos === last,
+            peak: mixer.peak,
+            progress: (pos - first) / (last - first),
+          },
+          [pcm.buffer],
+        );
+      } catch (e) {
+        scope.postMessage({ error: e instanceof Error ? e.message : '오디오 분석 실패' });
+      } finally {
+        reading = false;
+      }
+    }
+    scope.onmessage = () => void read();
+    void read();
     return;
   }
   if (data.type === 'capture' || data.type === 'audio-analysis') {

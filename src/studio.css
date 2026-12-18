@@ -1,0 +1,407 @@
+:root {
+  --cyan: #087883;
+  --soft: #d9f4f5;
+  --line: #dce6e9;
+  --muted: #506773;
+}
+.app button,
+.app input,
+.app select {
+  font-variant-numeric: tabular-nums;
+}
+.app .primary,
+.app .secondary,
+.app .icon-button,
+.app .text-tool {
+  border-radius: 8px;
+}
+.ui-standard .app-header {
+  height: 60px;
+  min-height: 60px;
+  gap: 10px;
+}
+.ui-standard .header-actions {
+  gap: 5px;
+}
+.ui-standard .header-actions .icon-button,
+.ui-standard .transport-controls .icon-button {
+  width: 38px;
+  height: 38px;
+}
+.ui-standard .export-button {
+  height: 40px;
+  padding-inline: 17px;
+  font-size: 14px;
+}
+.smart-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  border-radius: 8px;
+  padding: 0 13px;
+  background: #dcf6f4;
+  color: #006870;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.smart-open:hover:not(:disabled) {
+  background: #bdefee;
+}
+.ui-standard .preview-panel {
+  background: #ecf2f5;
+}
+.monitor-strip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 16px;
+  min-height: 30px;
+  color: #455e69;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.monitor-strip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.monitor-strip span:first-child {
+  flex: none;
+}
+.monitor-strip b {
+  color: #74959a;
+  margin: 0 4px;
+}
+.ui-standard .preview-area {
+  padding: 4px 16px 12px;
+  background: transparent;
+}
+.ui-standard .transport {
+  background: #fff;
+  border-top: 1px solid var(--line);
+  min-height: 56px;
+  padding: 6px 12px;
+}
+.app .play-button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  background: var(--cyan);
+  color: white;
+  border-radius: 50%;
+}
+.app .play-button:disabled {
+  background: #d5e5e8;
+  opacity: 1;
+  color: #789399;
+}
+.app .start-canvas .primary {
+  min-height: 42px;
+  font-size: 14px;
+  padding: 0 21px;
+}
+.ui-standard .start-canvas .start-title {
+  font-size: clamp(15px, 1.25vw, 20px);
+  font-weight: 700;
+}
+.ui-standard .timeline-toolbar {
+  min-height: 52px;
+}
+.ui-standard .timeline-toolbar :is(.text-tool, .icon-button) {
+  min-height: 36px;
+  min-width: 36px;
+  font-size: 13px;
+}
+.ui-standard .timeline-toolbar .ripple-tool {
+  background: #e8f6f6;
+  color: #006773;
+}
+.ui-standard .timeline-status {
+  min-height: 28px;
+  font-size: 12px;
+}
+.ui-standard .library-body,
+.ui-standard .inspector-panel {
+  font-size: 13px;
+}
+.ui-standard .tool-group button:not(:disabled):hover,
+.ui-standard .icon-button:not(:disabled):hover {
+  background: #e2f4f5;
+}
+.motion-box,
+.color-box {
+  margin: 10px 0;
+}
+.color-box summary,
+.key-list button {
+  cursor: pointer;
+  min-height: 40px;
+  padding: 10px;
+  background: #eef7f8;
+  color: #135f66;
+  border-radius: 6px;
+}
+.key-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.key-list button[aria-pressed='true'] {
+  background: var(--cyan);
+  color: white;
+}
+.ui-mobile .mobile-dock {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.ui-mobile .mobile-dock .smart-open {
+  padding: 0;
+  border-radius: 10px;
+}
+.ui-mobile .mobile-dock button {
+  padding-inline: 1px;
+}
+.ui-mobile .mobile-timeline-bar {
+  padding: 3px 5px;
+  gap: 2px;
+}
+.ui-mobile .mobile-timeline-bar > button:not(.icon-button) {
+  min-width: 44px;
+  white-space: nowrap;
+  font-weight: 600;
+  border-radius: 7px;
+  justify-content: center;
+}
+.ui-mobile .mobile-timeline-bar > button:nth-child(-n + 2) {
+  flex-direction: column;
+  font-size: 11px;
+  gap: 1px;
+}
+.ui-mobile .mobile-timeline-bar .quick-ripple {
+  color: var(--cyan);
+  background: #e1f4f5;
+}
+.ui-mobile .mobile-timeline-bar > .zoom-presets {
+  height: 44px;
+  width: 65px;
+  font-size: 12px;
+  padding-inline: 4px;
+}
+.ui-mobile .mobile-timeline-bar > span {
+  visibility: hidden;
+}
+.ui-mobile .monitor-strip {
+  background: #ebf3f5;
+  font-size: 12px;
+  min-height: 27px;
+  padding-inline: 12px;
+}
+.ui-mobile .transport .time-input {
+  padding: 0 2px;
+  font-size: 13px;
+  letter-spacing: -0.4px;
+  text-align: center;
+  height: 44px;
+}
+.ui-mobile .transport .total-time {
+  font-size: 12px;
+  letter-spacing: -0.5px;
+}
+.ui-mobile .transport {
+  padding-inline: 5px;
+  gap: 2px;
+  grid-template-columns: 1fr auto 1fr;
+}
+.ui-mobile .mobile-sheet :is(.secondary, select, summary) {
+  min-height: 44px;
+}
+@media (max-width: 1270px) {
+  .ui-standard .app-header {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .ui-standard .header-divider {
+    display: none;
+  }
+  .ui-standard .project-title {
+    max-width: 164px;
+  }
+  .ui-standard .save-state {
+    max-width: 112px;
+  }
+  .ui-standard .smart-open {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 370px), (max-height: 500px) and (max-width: 740px) {
+  .ui-mobile .mobile-timeline-bar > .quick-ripple {
+    display: none;
+  }
+}
+@media (max-height: 620px) {
+  .ui-mobile .monitor-strip {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .ui-mobile .transport .time-input,
+  .ui-mobile .transport .total-time {
+    font-size: 11px;
+  }
+  .ui-mobile .mobile-dock > button {
+    font-size: 11px;
+  }
+}
+.ui-mobile .transport .total-time {
+  display: inline-block;
+}
+.ui-mobile.app .mobile-timeline-bar > span {
+  display: none;
+}
+.ui-mobile.app .mobile-timeline-bar {
+  justify-content: space-between;
+}
+.ui-mobile.app .mobile-timeline-bar > .zoom-presets {
+  flex: 0 0 64px;
+}
+.ui-mobile .save-state {
+  grid-column: 1;
+}
+.ui-mobile.app .mobile-timeline-bar button {
+  flex-shrink: 0;
+}
+@media (max-width: 370px), (max-height: 540px) and (max-width: 740px) {
+  .ui-mobile.app .mobile-timeline-bar > button.quick-ripple {
+    display: none;
+  }
+  .ui-mobile.app .mobile-timeline-bar {
+    gap: 0;
+    padding: 3px;
+  }
+  .ui-mobile .app-header {
+    grid-template-columns: minmax(0, 1fr) 56px 44px 44px 84px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 639px) {
+  .ui-mobile.app:not(.mobile-panel-open) .timeline-panel {
+    max-height: 38dvh;
+    min-height: min(200px, 32dvh);
+  }
+}
+@media (min-width: 640px) and (max-height: 540px) {
+  .ui-mobile.app .mobile-timeline-bar {
+    padding: 0;
+    gap: 0;
+  }
+  .ui-mobile.app .mobile-timeline-bar > button.quick-ripple {
+    display: none;
+  }
+}
+@container (max-height:165px) {
+  .app .start-canvas :is(.start-copy, .local-note, .start-mark) {
+    display: none;
+  }
+  .app .start-canvas {
+    padding: 3px;
+    min-height: 0;
+  }
+  .app .start-canvas .start-title {
+    font-size: 13px;
+  }
+  .app .canvas-wrap:has(.start-canvas) {
+    width: 95% !important;
+    height: 95% !important;
+  }
+}
+@container (max-height:90px) {
+  .app .start-canvas .start-title {
+    display: none;
+  }
+}
+@container (max-width:250px) {
+  .app .start-canvas .primary {
+    padding-inline: 8px;
+  }
+}
+
+.app .asset-add {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  background: var(--cyan);
+  color: white;
+}
+.app .asset-add svg {
+  width: 20px;
+  height: 20px;
+}
+.app .asset-add:hover:not(:disabled) {
+  background: #005b65;
+}
+.ui-mobile .asset-add {
+  width: 44px;
+  height: 44px;
+}
+.app .settings-heading {
+  padding-bottom: 14px;
+}
+.app .settings-heading h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+.app .settings-heading :is(.settings-symbol, p) {
+  display: none;
+}
+.ui-standard .inspector-section {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+}
+.app .quick-seek[type='range'] {
+  height: 24px;
+  flex: none;
+  margin: 0 15px;
+  cursor: pointer;
+  touch-action: none;
+  accent-color: var(--cyan);
+  width: calc(100% - 30px);
+}
+.ui-mobile .quick-seek[type='range'] {
+  height: 30px;
+}
+.ui-mobile.mobile-panel-open .monitor-strip,
+.ui-mobile.mobile-panel-open .quick-seek {
+  display: none;
+}
+@media (max-height: 660px) {
+  .ui-mobile .quick-seek {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .ui-mobile .app-header .save-state {
+    max-width: 100%;
+  }
+}
+@media (min-width: 1120px) and (max-width: 1190px) {
+  .ui-standard .timeline-toolbar .ripple-tool {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 370px) {
+  .ui-mobile .save-state > span {
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 11px;
+    word-break: keep-all;
+  }
+}

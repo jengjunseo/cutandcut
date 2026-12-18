@@ -1,3 +1,5 @@
+import type { ProxySource } from './proxy';
+import { poseAt, setPose } from './automation';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { SkipBack, SkipForward, Play, Pause, Film, Upload, Maximize } from 'lucide-react';
@@ -10,6 +12,7 @@ import TimeInput from './TimeInput';
 import { shortcutKey } from './shortcuts';
 import { VIDEO_CONTEXT } from './color';
 type Props = {
+  proxy?: ProxySource;
   mediaRevision: number;
   support?: React.ReactNode;
   onLayout?: (label: string) => void;
@@ -34,6 +37,7 @@ type Props = {
 };
 export default function Preview({
   mediaRevision,
+  proxy,
   support,
   onLayout,
   mobile = false,
@@ -75,7 +79,7 @@ export default function Preview({
   const [textBounds, setTextBounds] = useState<
     Record<string, { left: number; top: number; width: number; height: number }>
   >({});
-  const [quality, setQuality] = useState(1),
+  const [quality, setQuality] = useState(0),
     [cropMode, setCropMode] = useState(false),
     [gesture, setGesture] = useState<Clip>();
   const fitted = fitPreview(bounds.width, bounds.height, p.width / p.height);
@@ -95,6 +99,7 @@ export default function Preview({
       return;
     }
     worker.current = w;
+    sent.current = null;
     w.onmessage = (e) => {
       if (e.data.type === 'frame') {
         const bitmap = e.data.bitmap as ImageBitmap;
@@ -120,7 +125,7 @@ export default function Preview({
       worker.current = null;
       registered.current.clear();
     };
-  }, [p.id]);
+  }, [p.id, proxy, mediaRevision]);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) =>
       setBounds({ width: entry.contentRect.width, height: entry.contentRect.height }),
@@ -128,15 +133,27 @@ export default function Preview({
     if (stage.current) observer.observe(stage.current);
     return () => observer.disconnect();
   }, []);
+  const sent = useRef<Project | null>(null);
   function renderPreview(project: Project) {
     try {
       worker.current?.postMessage({
         type: 'preview',
-        project,
+        project: sent.current === project ? undefined : project,
         time,
         seq: ++seq.current,
-        width: Math.max(16, Math.round(Math.min(960, width) * quality)),
+        width: Math.max(
+          16,
+          Math.round(
+            Math.min(960, width) *
+              (quality ||
+                (playing &&
+                ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+                  ? 0.5
+                  : 1)),
+          ),
+        ),
       });
+      sent.current = project;
     } catch (e) {
       setError(e instanceof Error ? e.message : '미리보기 요청을 전달할 수 없습니다.');
     }
@@ -146,7 +163,8 @@ export default function Preview({
     if (!w || !p.clips.length) return;
     try {
       for (const a of p.assets) {
-        const file = files.get(a.id);
+        const original = files.get(a.id);
+        const file = proxy && proxy.original === original ? proxy.file : original;
         if (file && registered.current.get(a.id) !== file) {
           w.postMessage({ type: 'file', id: a.id, file });
           registered.current.set(a.id, file);
@@ -156,8 +174,9 @@ export default function Preview({
     } catch (e) {
       setError(e instanceof Error ? e.message : '미리보기 원본을 전달할 수 없습니다.');
     }
-  }, [p, time, width, quality, mediaRevision]);
-  const selectedText = p.clips.find((c) => selected.includes(c.id) && c.kind !== 'audio');
+  }, [p, time, width, quality, mediaRevision, playing, proxy]);
+  const original = p.clips.find((c) => selected.includes(c.id) && c.kind !== 'audio');
+  const selectedText = original && poseAt(original, time);
   const locked = selectedText && !editable(p, linked(p, [selectedText.id]));
   useEffect(() => setCropMode(false), [selectedText?.id, selectedText?.rotation]);
   function dragText(
@@ -205,14 +224,7 @@ export default function Preview({
       }
       next = {
         ...base,
-        clips: base.clips.map((c) =>
-          c.id === clip.id
-            ? {
-                ...c,
-                ...value,
-              }
-            : c,
-        ),
+        clips: base.clips.map((c) => (c.id === clip.id ? setPose(c, time, value) : c)),
       };
       setGesture(next.clips.find((c) => c.id === clip.id));
       renderPreview(next);
@@ -317,6 +329,7 @@ export default function Preview({
                       value={quality}
                       onChange={(e) => setQuality(Number(e.target.value))}
                     >
+                      <option value={0}>자동 · 저사양 감지</option>
                       <option value={1}>미리보기 100%</option>
                       <option value={0.5}>미리보기 50%</option>
                       <option value={0.25}>미리보기 25%</option>
@@ -357,7 +370,9 @@ export default function Preview({
                     <span>
                       {p.width} × {p.height}
                     </span>
-                    <span>{p.fps} FPS</span>
+                    <span>
+                      {p.fps} FPS{proxy ? ' · 프록시' : ''}
+                    </span>
                     <span className="dot-separator" />
                     <span>로컬 처리</span>
                     {mobile ? meter : null}
@@ -390,6 +405,18 @@ export default function Preview({
             host,
           )
         : null}
+      <div className="monitor-strip">
+        <span>
+          {p.width} × {p.height} <b>·</b> {p.fps} FPS{proxy ? ' · 프록시' : ''}
+        </span>
+        <span>
+          {selected.length
+            ? selected.length +
+              '개 선택 · ' +
+              (p.clips.find((c) => selected.includes(c.id))?.name ?? '')
+            : p.clips.filter((c) => c.kind !== 'audio' || !c.linkId).length + '개 클립'}
+        </span>
+      </div>
       <div className="preview-area" ref={stage}>
         <div
           className="canvas-wrap"
@@ -500,12 +527,14 @@ export default function Preview({
               <strong className="start-title">
                 {p.assets.length
                   ? '보관함의 미디어로 편집을 시작하세요.'
-                  : '이야기의 시작, 첫 번째 클립'}
+                  : mobile
+                    ? '미디어를 선택하세요'
+                    : '미디어를 여기에 놓으세요'}
               </strong>
               <span className="start-copy" id="start-guide">
                 {p.assets.length
                   ? '아직 타임라인에 클립이 없습니다. 선택한 파일을 배치하거나 보관함의 + 버튼을 누르세요.'
-                  : '영상, 이미지, 음악을 여기에 끌어놓으세요.'}
+                  : '영상 · 사진 · 오디오'}
               </span>
               <span className="primary">
                 {p.assets.length ? <Film size={16} /> : <Upload size={16} />}
@@ -526,6 +555,25 @@ export default function Preview({
           ) : null}
         </div>
       </div>
+      {p.clips.length > 0 && (
+        <input
+          className="quick-seek"
+          type="range"
+          min="0"
+          max={duration(p)}
+          step="1"
+          value={time}
+          aria-label="재생 위치"
+          aria-valuetext={timecode(time, p.fps)}
+          onKeyDown={(e) => {
+            if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+              e.preventDefault();
+              seek(time + (e.key === 'ArrowLeft' ? -1 : 1) * frameTick(1, p.fps));
+            }
+          }}
+          onChange={(e) => seek(+e.target.value)}
+        />
+      )}
       <div className="transport">
         <TimeInput time={time} fps={p.fps} seek={seek} notify={notify} />
         <div className="transport-controls">

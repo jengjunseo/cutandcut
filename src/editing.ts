@@ -202,7 +202,7 @@ export function deleteTrack(p: Project, trackId: string): { project: Project; er
 }
 export function changeSpeed(p: Project, selection: string[], speed: number, preservePitch = true) {
   const linkedMembers = linked(p, selection);
-  if (!editable(p, linkedMembers) || !Number.isFinite(speed) || speed < 0.5 || speed > 2) return p;
+  if (!editable(p, linkedMembers) || !Number.isFinite(speed) || speed < 0.25 || speed > 4) return p;
   const members = linkedMembers.filter((c) => c.kind === 'video' || c.kind === 'audio');
   if (!members.length) return p;
   const ids = new Set(members.map((c) => c.id));
@@ -211,7 +211,9 @@ export function changeSpeed(p: Project, selection: string[], speed: number, pres
   const next = structuredClone(p);
   for (const c of next.clips)
     if (ids.has(c.id)) {
-      c.duration = Math.round((c.duration * (c.speed ?? 1)) / speed);
+      const span = Math.round(c.duration * (c.speed ?? 1));
+      c.duration = Math.round(span / speed);
+      if (Math.round(c.duration * speed) > span + 1) c.duration--;
       c.speed = speed;
       c.preservePitch = preservePitch;
     }

@@ -1,3 +1,4 @@
+import { poseAt, setPose, sourceAt } from './automation';
 import { Settings2, Link2, Unlink, SlidersHorizontal, Type, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -20,6 +21,8 @@ import LiveTextInput from './LiveTextInput';
 import TextStyleTools from './TextStyleTools';
 import { fontCatalog } from './fonts';
 type Props = {
+  time: number;
+  seek: (time: number) => void;
   project: Project;
   selected: string[];
   commit: (p: Project) => void;
@@ -30,6 +33,8 @@ type Props = {
 };
 export default function Inspector({
   project: p,
+  time,
+  seek,
   selected,
   commit,
   notify,
@@ -37,12 +42,13 @@ export default function Inspector({
   editText,
   finishText,
 }: Props) {
-  const c = p.clips.find((c) => selected.includes(c.id));
+  const base = p.clips.find((c) => selected.includes(c.id));
+  const c = base && poseAt(base, time);
   const locked = c && !editable(p, linked(p, [c.id]));
   const [section, setSection] = useState('transform');
   function patch(value: Partial<Clip>) {
     if (!c || locked) return;
-    commit({ ...p, clips: p.clips.map((x) => (x.id === c.id ? { ...x, ...value } : x)) });
+    commit({ ...p, clips: p.clips.map((x) => (x.id === c.id ? setPose(x, time, value) : x)) });
   }
   function text(value: Partial<NonNullable<Clip['text']>>) {
     if (c?.text) patch({ text: { ...c.text, ...value } });
@@ -93,6 +99,75 @@ export default function Inspector({
               {locked ? <p className="warning">이 클립 또는 연결된 트랙이 잠겨 있습니다.</p> : null}
             </div>
             <fieldset disabled={!!locked}>
+              {c.kind !== 'audio' && (
+                <div className="motion-box">
+                  <button
+                    className="secondary full"
+                    disabled={time < c.start || time >= c.start + c.duration}
+                    onClick={() => {
+                      const at = sourceAt(c, time);
+                      const keys = c.keys?.filter((k) => k.at !== at);
+                      if (keys && keys.length !== c.keys?.length) patch({ keys });
+                      else
+                        commit({
+                          ...p,
+                          clips: p.clips.map((x) =>
+                            x.id === c.id ? setPose(x, time, {}, true) : x,
+                          ),
+                        });
+                    }}
+                  >
+                    {c.keys?.some((k) => k.at === sourceAt(c, time))
+                      ? '◆ 현재 키프레임 삭제'
+                      : '◇ 키프레임 추가'}
+                  </button>
+                  {c.keys?.length ? (
+                    <>
+                      <p>위치 · 크기 · 회전 · 투명도를 바꾸면 현재 시점에 기록됩니다.</p>
+                      <div className="key-list">
+                        {c.keys.map((k) => {
+                          const at = c.start + Math.round((k.at - c.sourceIn) / (c.speed ?? 1));
+                          return at >= c.start && at < c.start + c.duration ? (
+                            <button key={k.at} aria-pressed={at === time} onClick={() => seek(at)}>
+                              ◆ {seconds(at).toFixed(2)}초
+                            </button>
+                          ) : null;
+                        })}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              )}
+              {(c.kind === 'video' || c.kind === 'image') && (
+                <details className="color-box">
+                  <summary>색보정{c.grade ? ' · 적용됨' : ''}</summary>
+                  {(['brightness', 'contrast', 'saturation'] as const).map((key, i) => {
+                    const grade = c.grade ?? { brightness: 100, contrast: 100, saturation: 100 };
+                    return (
+                      <Field
+                        label={['밝기', '대비', '채도'][i] + ' · ' + grade[key] + '%'}
+                        key={key}
+                      >
+                        <CommitRange
+                          min={0}
+                          max={200}
+                          step={1}
+                          value={grade[key]}
+                          onCommit={(v) => patch({ grade: { ...grade, [key]: v } })}
+                        />
+                      </Field>
+                    );
+                  })}
+                  <button className="secondary full" onClick={() => patch({ grade: undefined })}>
+                    색보정 초기화
+                  </button>
+                </details>
+              )}
+              {!!c.duck?.length && (
+                <button className="secondary full" onClick={() => patch({ duck: undefined })}>
+                  음악 자동 조절 해제
+                </button>
+              )}
               <div className="two-fields order-buttons">
                 <button className="secondary" onClick={() => swap(-1)}>
                   앞 클립과 교환
@@ -154,7 +229,7 @@ export default function Inspector({
                         )
                       }
                     >
-                      {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => (
+                      {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4].map((v) => (
                         <option key={v} value={v}>
                           {v}×
                         </option>
@@ -567,8 +642,10 @@ export default function Inspector({
               <div className="settings-symbol">
                 <Settings2 size={22} />
               </div>
-              <h2>이야기에 맞는 화면</h2>
-              <p>미리보기와 결과 파일에 함께 적용됩니다.</p>
+              <h2>
+                {p.width} × {p.height} · {p.fps} FPS
+              </h2>
+              <p>미리보기와 출력에 함께 적용됩니다.</p>
             </div>
             <div className="inspector-section">
               <h3>화면 비율</h3>

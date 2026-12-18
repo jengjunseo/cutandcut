@@ -1,3 +1,12 @@
+import {
+  duckGain,
+  poseAt,
+  sourceAt,
+  validAutomation,
+  type Key,
+  type Gain,
+  type Grade,
+} from './automation';
 import { validSourceColorSpace, type SourceColorSpace } from './color';
 import {
   transitionWindow,
@@ -100,6 +109,9 @@ export type Clip = {
   sourceIn: number;
   linkId?: string;
   groupId?: string;
+  keys?: Key[];
+  duck?: Gain[];
+  grade?: Grade;
   speed?: number;
   preservePitch?: boolean;
   flipX?: boolean;
@@ -578,6 +590,7 @@ export function layers(p: Project, time: number): Layer[] {
     if (!visible.has(track.id)) continue;
     const clips = p.clips
       .filter((c) => c.trackId === track.id && c.kind !== 'audio')
+      .map((c) => poseAt(c, time))
       .sort((a, b) => a.start - b.start);
     const right = clips.find(
       (c) =>
@@ -669,6 +682,7 @@ export function audioGain(c: Clip, time: number) {
   const local = time - c.start;
   return (
     c.volume *
+    (c.duck?.length ? duckGain(c.duck, sourceAt(c, time)) : 1) *
     Math.min(
       1,
       c.fadeIn ? Math.max(0, local / c.fadeIn) : 1,
@@ -820,13 +834,14 @@ export function validateProject(value: unknown): Project {
       typeof c.name !== 'string'
     )
       fail();
+    if (!validAutomation(c)) fail();
     clips.add(c.id);
     const track = p.tracks.find((t) => t.id === c.trackId)!;
     if (track.kind !== (c.kind === 'audio' ? 'audio' : 'visual')) fail();
     if (c.linkId !== undefined && typeof c.linkId !== 'string') fail();
     if (c.textRole !== undefined && !['title', 'caption'].includes(c.textRole)) fail();
     if (c.groupId !== undefined && typeof c.groupId !== 'string') fail();
-    if (c.speed !== undefined && (!Number.isFinite(c.speed) || c.speed < 0.5 || c.speed > 2))
+    if (c.speed !== undefined && (!Number.isFinite(c.speed) || c.speed < 0.25 || c.speed > 4))
       fail();
     if (
       c.crop &&

@@ -118,6 +118,11 @@ export class Renderer {
               ch = sh * (1 - crop.top - crop.bottom);
             const scale = c.fit === 'cover' ? Math.max(w / cw, h / ch) : Math.min(w / cw, h / ch);
             ctx.scale(c.flipX ? -1 : 1, c.flipY ? -1 : 1);
+            if (c.grade) {
+              const { brightness, contrast, saturation } = c.grade;
+              if (!('filter' in ctx)) throw new Error('이 브라우저는 색보정을 지원하지 않습니다.');
+              ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
+            }
             ctx.drawImage(
               source,
               sw * crop.left,
